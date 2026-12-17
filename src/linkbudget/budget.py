@@ -83,3 +83,25 @@ class LinkBudget:
     def closes(self, required_margin_db: float = 0.0) -> bool:
         """True if the link has at least ``required_margin_db`` of margin."""
         return self.fade_margin_db >= required_margin_db
+
+BOLTZMANN_J_PER_K = 1.380649e-23
+
+
+def noise_floor_dbm(bandwidth_hz: float, noise_figure_db: float = 0.0, temp_k: float = 290.0) -> float:
+    """Receiver noise floor in dBm: thermal noise kTB plus the noise figure.
+
+    At 290 K this is about -174 dBm/Hz + 10 log10(B) + NF.
+    """
+    if bandwidth_hz <= 0:
+        raise ValueError("bandwidth_hz must be positive")
+    if temp_k <= 0:
+        raise ValueError("temp_k must be positive")
+    if noise_figure_db < 0:
+        raise ValueError("noise_figure_db cannot be negative")
+    noise_w = BOLTZMANN_J_PER_K * temp_k * bandwidth_hz
+    return 10 * math.log10(noise_w * 1000) + noise_figure_db
+
+
+def snr_db(rx_power_dbm: float, noise_floor: float) -> float:
+    """Signal-to-noise ratio in dB for a received power and noise floor in dBm."""
+    return rx_power_dbm - noise_floor
